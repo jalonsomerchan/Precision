@@ -149,11 +149,14 @@ test('arrastre táctil sin desplazamiento y división perfecta', async ({
   await expect(shape).not.toHaveAttribute('data-shape', first!)
   const second = await shape.getAttribute('data-shape')
   // Finish another round and activate the repeat button by touch.
-  const box = (await page.locator('.board').boundingBox())!
-  await page.mouse.move(box.x + 5, box.y + 5)
+  // Start inside the SVG's hit area: the board's rounded corners are clipped.
+  const nextFigure = (await shape.boundingBox())!
+  const middleY = nextFigure.y + nextFigure.height / 2
+  await page.mouse.move(nextFigure.x - 5, middleY)
   await page.mouse.down()
-  await page.mouse.move(box.x + box.width - 5, box.y + box.height - 5)
+  await page.mouse.move(nextFigure.x + nextFigure.width + 5, middleY, { steps: 5 })
   await page.mouse.up()
+  await expect(page.locator('.meter')).toBeVisible()
   await repeat.tap()
   await expect(repeat).toHaveCount(0)
   await expect(active).toBeVisible()

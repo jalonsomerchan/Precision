@@ -55,9 +55,15 @@ test('arranque sin conexión', async ({ page, context }) => {
 
 async function complete(page: Page, id: number) {
   const board = page.locator('.board')
+  await expect(board.locator('[data-tutorial]')).toHaveAttribute(
+    'data-tutorial',
+    String(id),
+  )
+  await expect(page.locator('.tutorial-instruction small')).not.toBeEmpty()
   const r = (await board.boundingBox())!
   await page.getByText('Empezar', { exact: true }).tap()
   await expect(board).toHaveCSS('touch-action', 'none')
+  await expect(board.locator('[data-tutorial]')).toHaveCount(0)
   const rect = (await board.boundingBox())!
   expect(rect.width).toBe(r.width)
   const { x, y, width: w } = rect
@@ -177,4 +183,30 @@ test('la repetición de cuenta atrás inicia un reloj nuevo', async ({
   await expect(page.locator('.board text')).toHaveText(/^[3-7]\.\d{1}$/)
   await page.locator('.board').tap()
   await expect(page.locator('.meter')).toBeVisible()
+})
+
+test('tutorial animado no inicia ni puntúa la prueba y respeta animaciones desactivadas', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.locator('.cats button').first().tap()
+  await page.locator('.row').first().tap()
+  const tutorial = page.locator('[data-tutorial="1"]')
+  await expect(tutorial).toBeVisible()
+  const first = await tutorial.innerHTML()
+  await expect.poll(() => tutorial.innerHTML()).not.toBe(first)
+  await page.locator('.board').tap()
+  await expect(page.getByText('Empezar', { exact: true })).toBeVisible()
+  await expect(page.locator('.meter')).toHaveCount(0)
+  await page.getByLabel('Salir').tap()
+  await page.getByLabel('Ajustes').tap()
+  await page.getByRole('switch', { name: 'Animaciones' }).tap()
+  await page.getByLabel('Volver').tap()
+  await page.locator('.resume').tap()
+  await expect(tutorial).toBeVisible()
+  const staticFrame = await tutorial.innerHTML()
+  await page.waitForTimeout(300)
+  expect(await tutorial.innerHTML()).toBe(staticFrame)
+  await page.getByText('Empezar', { exact: true }).tap()
+  await expect(tutorial).toHaveCount(0)
 })

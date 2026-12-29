@@ -802,3 +802,38 @@ form .primary {
     margin-top: 18px;
   }
 }
+
+.tutorial-instruction {
+  height: 84px;
+  min-height: 84px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  line-height: 1.25;
+}
+.tutorial-instruction small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 36ch;
+}
+.board:has([data-tutorial]) svg {
+  cursor: default;
+}
+@media (max-width: 375px) {
+  .tutorial-instruction {
+    height: 88px;
+    min-height: 88px;
+  }
+  .tutorial-instruction small {
+    font-size: 12px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .tutorial-instruction {
+    height: 75px;
+    min-height: 75px;
+  }
+}

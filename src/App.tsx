@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { motion, MotionConfig } from 'motion/react'
 import { Board } from './Board'
+import { tutorialExplanation } from './tutorialModel'
 import { play } from './audio'
 import { registry } from './registry'
 import { Landscape, Art } from './Art'
@@ -515,7 +516,10 @@ export default function App() {
                       <strong>{sum(run.scores)} pts</strong>
                     </header>
                     <h1>{game.name}</h1>
-                    <p className="instruction">{game.instruction(v)}</p>
+                    <div className="instruction tutorial-instruction">
+                      <b>{game.instruction(v)}</b>
+                      <small>{tutorialExplanation(v.id)}</small>
+                    </div>
                     <Board
                       key={v.seed}
                       v={v}

@@ -837,3 +837,24 @@ form .primary {
     min-height: 75px;
   }
 }
+.tutorial-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  max-width: 440px;
+  margin: 14px auto 0;
+  width: 100%;
+}
+.tutorial-actions button:not(.primary) {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 14px;
+}
+.session .tutorial-actions .primary {
+  margin: 0;
+  flex: 1;
+}

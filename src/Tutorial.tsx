@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { V } from './game'
 import { Scene } from './Scene'
 import {
@@ -8,16 +8,18 @@ import {
 } from './tutorialModel'
 
 export function Tutorial({ v, animate }: { v: V; animate: boolean }) {
-  const [elapsed, setElapsed] = useState(0)
   const duration = tutorialDuration(v)
+  const [elapsed, setElapsed] = useState(animate ? 0 : duration)
+  const position = useRef(0)
   useEffect(() => {
     if (!animate) return
-    const start = performance.now()
+    const start = performance.now() - position.current
     let handle = 0,
       last = -Infinity
     const loop = (now: number) => {
       if (now - last >= 33) {
-        setElapsed((now - start) % duration)
+        position.current = Math.max(0, now - start) % duration
+        setElapsed(position.current)
         last = now
       }
       handle = requestAnimationFrame(loop)
@@ -25,8 +27,15 @@ export function Tutorial({ v, animate }: { v: V; animate: boolean }) {
     handle = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(handle)
   }, [animate, duration, v.id])
-  const f = tutorialFrame(v, animate ? elapsed : duration)
+  const f = tutorialFrame(v, elapsed)
   const id = v.id
+  const finger =
+    f.slider === undefined
+      ? f.cursor
+      : [
+          42 + (f.b.a[f.slider] / 255) * 236,
+          id === 21 ? 250 : 235 + f.slider * 24,
+        ]
   const sliderColors =
     id === 21 ? ['#7061ed'] : ['#ec5d5d', '#09ae82', '#7061ed']
   // SVG sliders mirror the actual controls without allowing a preview to modify game state.
@@ -102,41 +111,27 @@ export function Tutorial({ v, animate }: { v: V; animate: boolean }) {
                 strokeLinecap="round"
               />
               <circle cx={x} cy={y} r="9" fill={sliderColors[i]} />
-              {f.slider === i && !f.done && (
-                <circle
-                  cx={x}
-                  cy={y}
-                  r="15"
-                  fill="none"
-                  stroke="#fff"
-                  strokeWidth="2"
-                />
-              )}
             </g>
           )
         })}
-      {f.cursor && (
-        <g pointerEvents="none">
-          <circle
-            cx={f.cursor[0]}
-            cy={f.cursor[1]}
-            r={f.press ? 16 : 21}
-            fill="#ffffff85"
-            stroke="#7061ed"
-            strokeWidth="2"
-          />
-          <circle cx={f.cursor[0]} cy={f.cursor[1]} r="5" fill="#7061ed" />
+      {finger && (!f.done || f.press) && (
+        <g
+          pointerEvents="none"
+          data-gesture={f.press ? 'press' : 'hover'}
+          transform={`translate(${finger[0]} ${finger[1]})`}
+        >
+          <circle r="5" fill="#7061ed" stroke="white" strokeWidth="1.5" />
           {f.press && (
-            <circle
-              cx={f.cursor[0]}
-              cy={f.cursor[1]}
-              r="25"
-              fill="none"
-              stroke="#7061ed"
-              strokeWidth="2"
-              opacity=".5"
-            />
+            <circle r="15" fill="#7061ed22" stroke="#7061ed" strokeWidth="2" />
           )}
+          <path
+            transform={`rotate(${finger[1] > 255 ? 145 : finger[0] > 265 ? 40 : -25}) translate(0 ${f.press ? 0 : 7}) scale(${f.press ? 0.85 : 1})`}
+            d="M-4 19V4a4 4 0 0 1 8 0v10a4 4 0 0 1 7 2 4 4 0 0 1 7 2 4 4 0 0 1 7 3v8q0 7-5 13H1l-14-18q-3-6 3-6l6 5Z"
+            fill="white"
+            stroke="#382d87"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
         </g>
       )}
       <g pointerEvents="none">
@@ -176,7 +171,7 @@ export function Tutorial({ v, animate }: { v: V; animate: boolean }) {
           x="12"
           y="312"
           rx="2"
-          width={296 * (animate ? elapsed / duration : 1)}
+          width={296 * (elapsed / duration)}
           height="4"
           fill="#09ae82"
         />

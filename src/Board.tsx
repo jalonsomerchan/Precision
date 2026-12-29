@@ -1,3 +1,4 @@
+import { Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import type { PointerEvent } from 'react'
 import { initial, angle, dist, clamp, moving } from './game'
@@ -39,6 +40,8 @@ export function Board({
     beat = useRef(-1),
     done = !!result
   const { live, manual, traceDemo: demo } = registry[id - 1]
+  const [playingExample, setPlayingExample] = useState(animations)
+  const [replay, setReplay] = useState(0)
   const preview = !started && !done
   useEffect(() => {
     if (!live || !started || done) return
@@ -189,7 +192,7 @@ export function Board({
           }}
         >
           {preview ? (
-            <Tutorial v={example} animate={animations} />
+            <Tutorial key={replay} v={example} animate={playingExample} />
           ) : (
             <Visual v={v} b={result ?? b} t={t} done={done} />
           )}
@@ -223,15 +226,34 @@ export function Board({
       </div>
       {!done &&
         (preview ? (
-          <button
-            className="primary"
-            onClick={() => {
-              origin.current = performance.now()
-              start(true)
-            }}
-          >
-            Empezar
-          </button>
+          <div className="tutorial-actions">
+            <button
+              aria-label={
+                playingExample ? 'Pausar ejemplo' : 'Reproducir ejemplo'
+              }
+              onClick={() => setPlayingExample(!playingExample)}
+            >
+              {playingExample ? <Pause size={20} /> : <Play size={20} />}
+            </button>
+            <button
+              aria-label="Repetir ejemplo"
+              onClick={() => {
+                setReplay((n) => n + 1)
+                setPlayingExample(true)
+              }}
+            >
+              <RotateCcw size={20} />
+            </button>
+            <button
+              className="primary"
+              onClick={() => {
+                origin.current = performance.now()
+                start(true)
+              }}
+            >
+              Empezar
+            </button>
+          </div>
         ) : id === 20 ? (
           <form
             onSubmit={(e) => {

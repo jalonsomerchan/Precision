@@ -1,3 +1,9 @@
+import {
+  tutorialExample,
+  tutorialDuration,
+  tutorialFrame,
+  tutorialExplanation,
+} from '../src/tutorialModel'
 import { describe, it, expect } from 'vitest'
 import {
   games,
@@ -87,4 +93,33 @@ it.each(shapes)('al repetir %s solo ofrece las otras seis figuras', (shape) => {
     seen.add(next.shape)
   }
   expect(seen).toEqual(new Set(shapes.filter((name) => name !== shape)))
+})
+
+describe.each(games)('tutorial de $name', (game) => {
+  it('tiene explicación, ejemplo independiente y un resultado completo válido', () => {
+    for (let l = 0; l <= 2; l++) {
+      const v = game.generate(52234, l),
+        example = tutorialExample(v),
+        duration = tutorialDuration(example)
+      expect(example.seed).not.toBe(v.seed)
+      expect(tutorialExplanation(v.id).length).toBeGreaterThan(30)
+      expect(duration).toBeGreaterThan(1000)
+      for (let i = 0; i <= 24; i++) {
+        const frame = tutorialFrame(example, (duration * i) / 24)
+        expect(frame.caption.length).toBeGreaterThan(3)
+        expect(
+          [
+            ...frame.b.p.flat(),
+            ...frame.b.a,
+            ...(frame.cursor ?? []),
+            frame.t,
+          ].every(Number.isFinite),
+        ).toBe(true)
+      }
+      const result = tutorialFrame(example, duration)
+      expect(result.done).toBe(true)
+      if (v.id !== 20) expect(game.score(example, result.b)).toBe(100)
+      else expect(result.answer).toBe(String(example.goal))
+    }
+  })
 })

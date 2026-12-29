@@ -55,9 +55,15 @@ test('arranque sin conexión', async ({ page, context }) => {
 
 async function complete(page: Page, id: number) {
   const board = page.locator('.board')
+  await expect(board.locator('[data-tutorial]')).toHaveAttribute(
+    'data-tutorial',
+    String(id),
+  )
+  await expect(page.locator('.tutorial-instruction small')).not.toBeEmpty()
   const r = (await board.boundingBox())!
   await page.getByText('Empezar', { exact: true }).tap()
   await expect(board).toHaveCSS('touch-action', 'none')
+  await expect(board.locator('[data-tutorial]')).toHaveCount(0)
   const rect = (await board.boundingBox())!
   expect(rect.width).toBe(r.width)
   const { x, y, width: w } = rect
@@ -141,7 +147,7 @@ test('arrastre táctil sin desplazamiento y división perfecta', async ({
   await expect(page.locator('.meter')).toHaveText('100%')
   expect(await page.evaluate(() => window.scrollY)).toBe(before)
   const repeat = page.getByRole('button', { name: 'Repetir', exact: true })
-  await repeat.click()
+  await repeat.tap()
   await expect(repeat).toHaveCount(0)
   await expect(active).toBeVisible()
   await expect(page.getByText('Empezar', { exact: true })).toHaveCount(0)
@@ -149,11 +155,16 @@ test('arrastre táctil sin desplazamiento y división perfecta', async ({
   await expect(shape).not.toHaveAttribute('data-shape', first!)
   const second = await shape.getAttribute('data-shape')
   // Finish another round and activate the repeat button by touch.
-  const box = (await page.locator('.board').boundingBox())!
-  await page.mouse.move(box.x + 20, box.y + box.height / 2)
+  // Start inside the SVG's hit area: the board's rounded corners are clipped.
+  const nextFigure = (await shape.boundingBox())!
+  const middleY = nextFigure.y + nextFigure.height / 2
+  await page.mouse.move(nextFigure.x - 5, middleY)
   await page.mouse.down()
-  await page.mouse.move(box.x + box.width - 20, box.y + box.height / 2)
+  await page.mouse.move(nextFigure.x + nextFigure.width + 5, middleY, {
+    steps: 5,
+  })
   await page.mouse.up()
+  await expect(page.locator('.meter')).toBeVisible()
   await repeat.tap()
   await expect(repeat).toHaveCount(0)
   await expect(active).toBeVisible()
@@ -172,4 +183,30 @@ test('la repetición de cuenta atrás inicia un reloj nuevo', async ({
   await expect(page.locator('.board text')).toHaveText(/^[3-7]\.\d{1}$/)
   await page.locator('.board').tap()
   await expect(page.locator('.meter')).toBeVisible()
+})
+
+test('tutorial animado no inicia ni puntúa la prueba y respeta animaciones desactivadas', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.locator('.cats button').first().tap()
+  await page.locator('.row').first().tap()
+  const tutorial = page.locator('[data-tutorial="1"]')
+  await expect(tutorial).toBeVisible()
+  const first = await tutorial.innerHTML()
+  await expect.poll(() => tutorial.innerHTML()).not.toBe(first)
+  await page.locator('.board').tap()
+  await expect(page.getByText('Empezar', { exact: true })).toBeVisible()
+  await expect(page.locator('.meter')).toHaveCount(0)
+  await page.getByLabel('Salir').tap()
+  await page.getByLabel('Ajustes').tap()
+  await page.getByRole('switch', { name: 'Animaciones' }).tap()
+  await page.getByLabel('Volver').tap()
+  await page.locator('.resume').tap()
+  await expect(tutorial).toBeVisible()
+  const staticFrame = await tutorial.innerHTML()
+  await page.waitForTimeout(300)
+  expect(await tutorial.innerHTML()).toBe(staticFrame)
+  await page.getByText('Empezar', { exact: true }).tap()
+  await expect(tutorial).toHaveCount(0)
 })

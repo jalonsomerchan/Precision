@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import type { PointerEvent } from 'react'
-import { games, ideal, initial, angle, dist, clamp, moving } from './game'
+import { initial, angle, dist, clamp, moving } from './game'
 import type { Answer, P, V } from './game'
 import { play } from './audio'
 import { registry } from './registry'
-import { Demo } from './Scene'
+import { Tutorial } from './Tutorial'
+import { tutorialExample } from './tutorialModel'
 const mid: P = [160, 160],
   green = '#09ae82',
   blue = '#7061ed',
@@ -172,11 +173,7 @@ export function Board({
     }
     change({ p, a })
   }
-  const example = useMemo(() => {
-    const e = games[id - 1].generate(98154, v.l)
-    return [9, 12, 17, 19].includes(id) ? { ...e, goal: g } : e
-  }, [id, v.l, g])
-  const sample = useMemo(() => ideal(example), [example])
+  const example = useMemo(() => tutorialExample(v), [v])
 
   return (
     <>
@@ -191,28 +188,13 @@ export function Board({
             if (!manual && id !== 15 && id !== 16) change(initial(v))
           }}
         >
-          {preview && !demo ? (
-            <Demo v={example} animate={animations} />
+          {preview ? (
+            <Tutorial v={example} animate={animations} />
           ) : (
-            <Visual
-              v={preview ? example : v}
-              b={preview ? initial(example) : (result ?? b)}
-              t={t}
-              done={done}
-            />
-          )}
-          {preview && demo && (
-            <polyline
-              className={animations ? 'demo' : ''}
-              points={sample.p.join(' ')}
-              pathLength="1"
-              stroke={green}
-              strokeWidth="4"
-              fill="none"
-            />
+            <Visual v={v} b={result ?? b} t={t} done={done} />
           )}
         </svg>
-        {[21, 22].includes(id) && !done && (
+        {[21, 22].includes(id) && !done && !preview && (
           <div className="sliders">
             {b.a.map((n, i) => (
               <input

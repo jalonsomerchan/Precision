@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { motion, MotionConfig } from 'motion/react'
 import { Board } from './Board'
+import { tutorialExplanation } from './tutorialModel'
 import { play } from './audio'
 import { registry } from './registry'
 import { Landscape, Art } from './Art'
@@ -32,6 +33,71 @@ const sum = (n: number[]) => n.reduce((a, b) => a + b, 0)
 const max = (n: number[]) => n.reduce((a, b) => Math.max(a, b), 0)
 const best = (rows: RecordRow[]) =>
   rows.length ? max(rows.map((r) => r.points)) + ' %' : '—'
+// Some touch browsers suppress the compatibility click immediately after a drag.
+// A deliberate, stationary touch on a result action should still work on the first tap.
+function ResultButton({
+  children,
+  onActivate,
+}: {
+  children: ReactNode
+  onActivate: () => void
+}) {
+  const touch = useRef<{ id: number; x: number; y: number } | null>(null)
+  const activated = useRef(false)
+  return (
+    <button
+      className="primary"
+      onPointerDown={(e) => {
+        if (e.pointerType === 'touch' && e.isPrimary) {
+          touch.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
+        }
+      }}
+      onPointerMove={(e) => {
+        if (
+          touch.current &&
+          e.pointerId === touch.current.id &&
+          Math.hypot(e.clientX - touch.current.x, e.clientY - touch.current.y) >
+            12
+        ) {
+          touch.current = null
+        }
+      }}
+      onPointerCancel={() => {
+        touch.current = null
+      }}
+      onPointerUp={(e) => {
+        const start = touch.current
+        touch.current = null
+        if (
+          !start ||
+          e.pointerType !== 'touch' ||
+          e.pointerId !== start.id ||
+          activated.current
+        )
+          return
+        const r = e.currentTarget.getBoundingClientRect()
+        if (
+          Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12 ||
+          e.clientX < r.left ||
+          e.clientX > r.right ||
+          e.clientY < r.top ||
+          e.clientY > r.bottom
+        )
+          return
+        activated.current = true
+        e.preventDefault()
+        onActivate()
+      }}
+      onClick={() => {
+        if (activated.current) return
+        activated.current = true
+        onActivate()
+      }}
+    >
+      {children}
+    </button>
+  )
+}
 function Stats({ rows }: { rows: RecordRow[] }) {
   const scores = rows.map((r) => r.points),
     recent = scores.slice(-30)
@@ -450,7 +516,10 @@ export default function App() {
                       <strong>{sum(run.scores)} pts</strong>
                     </header>
                     <h1>{game.name}</h1>
-                    <p className="instruction">{game.instruction(v)}</p>
+                    <div className="instruction tutorial-instruction">
+                      <b>{game.instruction(v)}</b>
+                      <small>{tutorialExplanation(v.id)}</small>
+                    </div>
                     <Board
                       key={v.seed}
                       v={v}
@@ -480,9 +549,8 @@ export default function App() {
                             </small>
                           </div>
                         </div>
-                        <button
-                          className="primary"
-                          onClick={() =>
+                        <ResultButton
+                          onActivate={() =>
                             run.mode === modes[1]
                               ? begin(
                                   {
@@ -503,7 +571,7 @@ export default function App() {
                               ? 'Siguiente'
                               : 'Ver resumen'}
                           <ArrowRight />
-                        </button>
+                        </ResultButton>
                         {run.mode === modes[1] && (
                           <button
                             className="link"

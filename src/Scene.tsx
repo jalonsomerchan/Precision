@@ -1,8 +1,6 @@
 import { outline, bisector } from './cuts'
-import { useEffect, useState } from 'react'
 import {
   ideal,
-  initial,
   angle,
   dist,
   clamp,
@@ -260,8 +258,8 @@ export function Scene({
               : id === 13 && t < g
                 ? 'Observa'
                 : p.length
-                  ? 'Suelta'
-                  : 'Mantén',
+                  ? 'Mantén'
+                  : 'Pulsa',
             171,
             32,
           )}
@@ -519,124 +517,4 @@ export function Scene({
     default:
       return null
   }
-}
-export function Demo({ v, animate }: { v: V; animate: boolean }) {
-  const id = v.id
-  const [phase, frame] = useState(0.6)
-  useEffect(() => {
-    if (!animate || id === 20 || id === 3) return
-    const start = performance.now()
-    let f = 0
-    function next() {
-      frame(((performance.now() - start) % 2800) / 2800)
-      f = requestAnimationFrame(next)
-    }
-    next()
-    return () => cancelAnimationFrame(f)
-  }, [animate, id])
-  const { goal: g } = v,
-    b = initial(v)
-  const k = clamp(phase * 1.6, 1),
-    mix = (x: number, y: number) => x + (y - x) * k
-  let cursor: P | undefined,
-    t = phase * 2800
-  switch (id) {
-    case 3:
-      cursor = v.c
-      break
-    case 4:
-      b.a[0] = mix(b.a[0], v.x + v.w / 3)
-      cursor = [b.a[0], v.y]
-      break
-    case 9:
-      b.a = [g * k]
-      cursor = polar(mid, 100, b.a[0])
-      break
-    case 11:
-      t = g - 3500 + phase * 4200
-      if (t > g) cursor = mid
-      break
-    case 12:
-      if (phase < 0.75) {
-        cursor = mid
-        b.p = [mid]
-      }
-      break
-    case 13:
-      t = g * phase * 2.7
-      if (t > g * 1.4) cursor = mid
-      break
-    case 14:
-      t = g * phase * 1.2
-      if (Math.abs(t - g) < 220) cursor = mid
-      break
-    case 15:
-      b.a = Array(Math.floor(phase * 6)).fill(0)
-      if ((phase * 6) % 1 < 0.45) cursor = [160, 202]
-      break
-    case 16:
-      t = phase * 8 * g
-      b.a = Array(Math.max(0, Math.floor(t / g) - 3)).fill(0)
-      if (t > 4 * g && t % g < g * 0.45) cursor = [160, 205]
-      break
-    case 17:
-      b.a = [g * k]
-      cursor = [v.x + (v.w * g * k) / 100, v.y]
-      break
-    case 18:
-      b.a = [mix(14, g)]
-      cursor = [236 + b.a[0], 150]
-      break
-    case 19:
-      b.a = [g * k]
-      cursor = [160, 265 - 2.1 * g * k]
-      break
-    case 20:
-      return (
-        <>
-          {markers(
-            Array.from({ length: 7 }, (_, i) => polar(mid, 92, (i * 360) / 7)),
-          )}
-          {label('7', 172, 40)}
-        </>
-      )
-    case 21:
-      b.a = [mix(20, g)]
-      break
-    case 22:
-      b.a = v.rgb.map((n) => mix(128, n))
-      break
-    case 23:
-      if (t > 1550) cursor = v.c
-      break
-    case 24:
-    case 25:
-    case 30: {
-      const targets = id === 24 ? ideal(v).p : [v.c]
-      b.p = b.p.map(([x, y], i) => [
-        mix(x, targets[i][0]),
-        mix(y, targets[i][1]),
-      ])
-      cursor = b.p[0]
-      break
-    }
-    case 26:
-      b.a = [mix(v.tilt, 0)]
-      cursor = polar(mid, 92, 90 + b.a[0])
-      break
-    case 27:
-      if (Math.abs(moving(v, t) - g) < 25) cursor = [g, v.y]
-      break
-    case 29:
-      if (moving(v, t) < 69) cursor = [v.y, 61]
-      break
-  }
-  return (
-    <>
-      <Scene v={v} b={b} t={t} done={false} />
-      {cursor && (
-        <g className="hint">{dot(cursor, 15, '#ffffffaa', blue, 3)}</g>
-      )}
-    </>
-  )
 }

@@ -150,9 +150,9 @@ test('arrastre táctil sin desplazamiento y división perfecta', async ({
   const second = await shape.getAttribute('data-shape')
   // Finish another round and activate the repeat button by touch.
   const box = (await page.locator('.board').boundingBox())!
-  await page.mouse.move(box.x + 5, box.y + 5)
+  await page.mouse.move(box.x + 20, box.y + box.height / 2)
   await page.mouse.down()
-  await page.mouse.move(box.x + box.width - 5, box.y + box.height - 5)
+  await page.mouse.move(box.x + box.width - 20, box.y + box.height / 2)
   await page.mouse.up()
   await repeat.tap()
   await expect(repeat).toHaveCount(0)

@@ -1,0 +1,37 @@
+import { describe, it, expect } from 'vitest'
+import { games, ideal, deck, moving, hands, delta } from '../src/game'
+describe.each(games)('$name', (game) => {
+  it('conserva el ideal, el rango y la semilla en todos los niveles', () => {
+    for (let l = 0; l <= 2; l++) {
+      const v = game.generate(876123, l),
+        q = ideal(v)
+      expect(game.generate(876123, l)).toEqual(v)
+      expect(game.generate(6543812, l).c).not.toEqual(v.c)
+      expect(game.score(v, q)).toBe(100)
+      const score = game.score(v, {
+        a: q.a.map((x, i) => x + 55 * (i * i + 1)),
+        p: q.p.map(([x, y], i) => [x + 60 + i * 2, y + 80]),
+      })
+      expect(score).toBeGreaterThanOrEqual(0)
+      expect(score).toBeLessThan(100)
+    }
+  })
+})
+it('genera diez pruebas únicas reproducibles', () => {
+  const a = deck(20261229, 1)
+  expect(a).toEqual(deck(20261229, 1))
+  expect(new Set(a.map((v) => v.id)).size).toBe(10)
+  expect(deck(20261230, 1)).not.toEqual(a)
+})
+it('usa tiempo absoluto y no fotogramas', () => {
+  const v = games[13].generate(6023, 2),
+    [a, b] = hands(v, v.goal)
+  expect(delta(a, b)).toBeCloseTo(0)
+  const ball = games[28].generate(321, 0)
+  expect(moving(ball, (350 * Math.PI) / ball.speed)).toBeCloseTo(61)
+  const hold = games[11],
+    target = hold.generate(123, 1)
+  expect(hold.score(target, { p: [], a: [target.goal - 100] })).toBe(
+    hold.score(target, { p: [], a: [target.goal + 100] }),
+  )
+})

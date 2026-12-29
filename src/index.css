@@ -1,0 +1,85 @@
+@import '@fontsource-variable/manrope';
+:root {
+  font-family: 'Manrope Variable', sans-serif;
+  --bg: #f8f8f3;
+  --paper: #fff;
+  --ink: #152e2b;
+  --soft: #e6ebe7;
+  --muted: #60716c;
+  --action: #15332e;
+  --inverse: white;
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+[data-dark='true'] {
+  --bg: #101d20;
+  --ink: #f7fcf9;
+  --paper: #1a3033;
+  --soft: #365056;
+  --muted: #b3cbc7;
+  --action: #95efcf;
+  --inverse: #122926;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.18s,
+    box-shadow 0.18s;
+}
+button:active {
+  transform: scale(0.97);
+}
+b,
+h1,
+h2,
+button,
+strong {
+  font-weight: 800;
+}
+button:focus-visible,
+select:focus-visible {
+  outline: 3px solid #6f60ff;
+  outline-offset: 3px;
+}
+button:disabled {
+  opacity: 0.55;
+}
+svg {
+  display: block;
+}
+h1,
+h2 {
+  letter-spacing: -0.045em;
+}
+h2 {
+  font-size: 25px;
+  margin: 30px 0 16px;
+}
+small,
+p {
+  color: var(--muted);
+}

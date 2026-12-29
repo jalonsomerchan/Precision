@@ -1,3 +1,4 @@
+import { outline, bisector } from './cuts'
 import { useEffect, useState } from 'react'
 import {
   ideal,
@@ -110,12 +111,24 @@ export function Scene({
   )
   switch (id) {
     case 1: {
+      const points = outline(v)
       const d = p.length === 2 ? angle(p[1], p[0]) : 0
       return (
         <>
-          {dot(c, s, '#ffb74c')}
+          <g data-shape={v.shape ?? 'círculo'}>
+            {points.length ? (
+              <polygon points={points.join(' ')} fill="#ffb74c" />
+            ) : (
+              dot(c, s, '#ffb74c')
+            )}
+          </g>
           {p.length === 2 && line(p)}
-          {guide([polar(c, s, d), polar(c, s, d + 180)])}
+          {done &&
+            guide(
+              points.length
+                ? bisector(v, p)
+                : [polar(c, s, d), polar(c, s, d + 180)],
+            )}
         </>
       )
     }

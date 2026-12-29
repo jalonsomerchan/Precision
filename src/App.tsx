@@ -16,7 +16,6 @@ import {
   Trophy,
 } from 'lucide-react'
 import { motion, MotionConfig } from 'motion/react'
-import confetti from 'canvas-confetti'
 import { Board } from './Board'
 import { play } from './audio'
 import { registry } from './registry'
@@ -24,10 +23,17 @@ import { Landscape, Art } from './Art'
 import { useGame } from './store'
 import type { RecordRow, Run } from './store'
 import { avg, cats, levels, deck } from './game'
-import type { Answer } from './game'
+import type { Answer, V } from './game'
 import './App.css'
 const today = () => new Date().toISOString().slice(0, 10)
 const seed = () => Math.floor(Math.random() * 4294967296)
+function nextPractice(v: V) {
+  const generate = registry[v.id - 1].generate
+  const next = generate(seed(), v.l)
+  if (next.seed === v.seed || (v.id === 1 && next.shape === v.shape))
+    return generate(next.seed + 1, v.l)
+  return next
+}
 const modes = ['Desafío', 'Práctica', 'Reto diario']
 const sum = (n: number[]) => n.reduce((a, b) => a + b, 0)
 const max = (n: number[]) => n.reduce((a, b) => Math.max(a, b), 0)
@@ -234,7 +240,9 @@ export default function App() {
     )
     if (sound) play(points === 100 ? 2 : 1)
     if (points === 100 && animations)
-      void confetti({ particleCount: 120, spread: 95, origin: { y: 0.63 } })
+      void import('canvas-confetti').then(({ default: confetti }) =>
+        confetti({ particleCount: 120, spread: 95, origin: { y: 0.63 } }),
+      )
   }
   const back = (
     <button aria-label="Volver" className="round" onClick={home}>
@@ -453,6 +461,7 @@ export default function App() {
                     <Board
                       key={v.seed}
                       v={v}
+                      autoStart={run.repeat}
                       result={run.result}
                       finish={finish}
                       sound={sound}
@@ -485,7 +494,8 @@ export default function App() {
                               ? begin(
                                   {
                                     ...run,
-                                    list: [game.generate(seed(), v.l)],
+                                    repeat: true,
+                                    list: [nextPractice(v)],
                                     scores: [],
                                     result: undefined,
                                   },

@@ -35,3 +35,30 @@ it('usa tiempo absoluto y no fotogramas', () => {
     hold.score(target, { p: [], a: [target.goal + 100] }),
   )
 })
+import { bisector, shapes, cutError } from '../src/cuts'
+it.each(shapes)(
+  'divide %s según el área y rechaza cortes incompletos',
+  (shape) => {
+    const v = games[0].generate(shapes.indexOf(shape), 1)
+    expect(v.shape).toBe(shape)
+    expect(cutError(v, ideal(v).p)).toBeCloseTo(0)
+    expect(cutError(v, [v.c, [v.c[0], 320]])).toBe(1)
+    if (shape !== 'círculo') {
+      const guide = bisector(v, [
+        [0, 34],
+        [300, 200],
+      ])
+      expect(cutError(v, guide)).toBeCloseTo(0, 6)
+    }
+  },
+)
+it('a media altura el triángulo se reparte en 25 % y 75 %', () => {
+  const v = games[0].generate(1, 1),
+    y = v.c[1] - 0.075 * v.s
+  expect(
+    cutError(v, [
+      [0, y],
+      [320, y],
+    ]),
+  ).toBeCloseTo(0.5)
+})

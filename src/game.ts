@@ -1,3 +1,4 @@
+import { shapes, cutError } from './cuts'
 export type P = [number, number]
 export type Answer = { p: P[]; a: number[] }
 export const cats = [
@@ -79,6 +80,7 @@ export function variant(id: number, seed: number, l: number) {
   return {
     id,
     seed,
+    shape: id === 1 ? shapes[seed % shapes.length] : undefined,
     l,
     c,
     s,
@@ -203,14 +205,6 @@ export function initial(v: V): Answer {
       return { p: [], a: [] }
   }
 }
-function segment(q: P, a: P, b: P) {
-  const k = clamp(
-    ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) /
-      (dist(a, b) ** 2 || 1),
-    1,
-  )
-  return dist(q, [a[0] + k * (b[0] - a[0]), a[1] + k * (b[1] - a[1])])
-}
 function samples(p: P[]) {
   return p.flatMap((b, i) => {
     if (!i) return [b]
@@ -266,15 +260,8 @@ const definitions: Definition[] = [
     id: 1,
     name: 'Dos mitades',
     cat: 0,
-    prompt: 'Corta el disco en dos partes iguales',
-    error: ({ c, s }, { p }) => {
-      const d = segment(c, p[0], p.at(-1)!) / s
-      return d >= 1 ||
-        dist(p[0], p.at(-1)!) < 2 * s * Math.sqrt(1 - d * d) - 0.01 ||
-        p.some((t) => dist(c, t) < s - 0.01)
-        ? 1
-        : (2 * (Math.asin(d) + d * Math.sqrt(1 - d * d))) / Math.PI
-    },
+    prompt: 'Divide la figura en dos áreas iguales',
+    error: (v, { p }) => cutError(v, p),
     traceDemo: true,
   },
   {

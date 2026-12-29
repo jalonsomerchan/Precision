@@ -11,12 +11,14 @@ const mid: P = [160, 160],
   red = '#ff694c'
 export function Board({
   v,
+  autoStart = false,
   result,
   finish,
   sound,
   animations,
 }: {
   v: V
+  autoStart?: boolean
   result?: Answer
   finish: (a: Answer) => void
   sound: boolean
@@ -25,7 +27,7 @@ export function Board({
   const { id, goal: g } = v,
     Visual = registry[id - 1].Visual
   const [b, set] = useState(() => result ?? initial(v)),
-    [started, start] = useState(false),
+    [started, start] = useState(autoStart),
     [t, time] = useState(0)
   const state = useRef(b),
     origin = useRef(0),
@@ -39,6 +41,7 @@ export function Board({
   const preview = !started && !done
   useEffect(() => {
     if (!live || !started || done) return
+    if (!origin.current) origin.current = performance.now()
     let frame = 0
     function update() {
       const now = performance.now() - origin.current

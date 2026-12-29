@@ -116,18 +116,20 @@ test('arrastre táctil sin desplazamiento y división perfecta', async ({
   await page.locator('.cats button').first().tap()
   await page.locator('.row').first().tap()
   await page.getByText('Empezar', { exact: true }).tap()
-  const circle = await page.locator('.board circle').first().boundingBox()
+  const shape = page.locator('.board [data-shape]')
+  const first = await shape.getAttribute('data-shape')
+  const figure = await shape.boundingBox()
   const client = await context.newCDPSession(page)
-  const y = circle!.y + circle!.height / 2
-  const x = circle!.x
+  const x = figure!.x + figure!.width / 2
+  const y = figure!.y
   const before = await page.evaluate(() => window.scrollY)
   await client.send('Input.dispatchTouchEvent', {
     type: 'touchStart',
-    touchPoints: [{ x: x - 5, y }],
+    touchPoints: [{ x, y: y - 5 }],
   })
   await client.send('Input.dispatchTouchEvent', {
     type: 'touchMove',
-    touchPoints: [{ x: x + circle!.width + 5, y }],
+    touchPoints: [{ x, y: y + figure!.height + 5 }],
   })
   await client.send('Input.dispatchTouchEvent', {
     type: 'touchEnd',
@@ -135,4 +137,21 @@ test('arrastre táctil sin desplazamiento y división perfecta', async ({
   })
   await expect(page.locator('.meter')).toHaveText('100%')
   expect(await page.evaluate(() => window.scrollY)).toBe(before)
+  await page.getByText('Repetir', { exact: true }).tap()
+  await expect(page.getByText('Empezar', { exact: true })).toHaveCount(0)
+  await expect(shape).toBeVisible()
+  await expect(shape).not.toHaveAttribute('data-shape', first!)
+})
+test('la repetición de cuenta atrás inicia un reloj nuevo', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.locator('.cats button').nth(1).tap()
+  await page.locator('.row').first().tap()
+  await page.getByText('Empezar', { exact: true }).tap()
+  await page.locator('.board').tap()
+  await page.getByText('Repetir', { exact: true }).tap()
+  await expect(page.locator('.board text')).toHaveText(/^[3-7]\.\d{1}$/)
+  await page.locator('.board').tap()
+  await expect(page.locator('.meter')).toBeVisible()
 })

@@ -5,6 +5,7 @@ export type Run = {
   mode: string
   list: V[]
   scores: number[]
+  repeat?: boolean
   result?: Answer
   date: string
 }

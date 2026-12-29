@@ -258,8 +258,8 @@ export function Scene({
               : id === 13 && t < g
                 ? 'Observa'
                 : p.length
-                  ? 'Suelta'
-                  : 'Mantén',
+                  ? 'Mantén'
+                  : 'Pulsa',
             171,
             32,
           )}

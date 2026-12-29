@@ -141,7 +141,7 @@ test('arrastre táctil sin desplazamiento y división perfecta', async ({
   await expect(page.locator('.meter')).toHaveText('100%')
   expect(await page.evaluate(() => window.scrollY)).toBe(before)
   const repeat = page.getByRole('button', { name: 'Repetir', exact: true })
-  await repeat.click()
+  await repeat.tap()
   await expect(repeat).toHaveCount(0)
   await expect(active).toBeVisible()
   await expect(page.getByText('Empezar', { exact: true })).toHaveCount(0)
@@ -154,7 +154,9 @@ test('arrastre táctil sin desplazamiento y división perfecta', async ({
   const middleY = nextFigure.y + nextFigure.height / 2
   await page.mouse.move(nextFigure.x - 5, middleY)
   await page.mouse.down()
-  await page.mouse.move(nextFigure.x + nextFigure.width + 5, middleY, { steps: 5 })
+  await page.mouse.move(nextFigure.x + nextFigure.width + 5, middleY, {
+    steps: 5,
+  })
   await page.mouse.up()
   await expect(page.locator('.meter')).toBeVisible()
   await repeat.tap()

@@ -539,6 +539,22 @@ export const games = definitions.map(
     },
   }),
 )
+export function nextPractice(previous: V, seed: number): V {
+  const generate = games[previous.id - 1].generate
+  if (previous.id !== 1) {
+    return generate(
+      seed === previous.seed ? (seed + 1) >>> 0 : seed,
+      previous.l,
+    )
+  }
+  // Map the random draw onto the six other shapes, preserving seed reproducibility.
+  const excluded = shapes.indexOf(previous.shape ?? 'círculo')
+  const slot = seed % (shapes.length - 1)
+  const index = slot >= excluded ? slot + 1 : slot
+  const base = seed - (seed % shapes.length)
+  return generate(base + index, previous.l)
+}
+
 export function deck(seed: number, l: number) {
   const r = random(seed),
     pool = games.slice()

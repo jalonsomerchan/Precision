@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { games, ideal, deck, moving, hands, delta } from '../src/game'
+import {
+  games,
+  ideal,
+  deck,
+  nextPractice,
+  moving,
+  hands,
+  delta,
+} from '../src/game'
 describe.each(games)('$name', (game) => {
   it('conserva el ideal, el rango y la semilla en todos los niveles', () => {
     for (let l = 0; l <= 2; l++) {
@@ -61,4 +69,22 @@ it('a media altura el triángulo se reparte en 25 % y 75 %', () => {
       [320, y],
     ]),
   ).toBeCloseTo(0.5)
+})
+
+it.each(shapes)('al repetir %s solo ofrece las otras seis figuras', (shape) => {
+  const first = games[0].generate(shapes.indexOf(shape), 2)
+  const seen = new Set()
+  for (const seed of [
+    first.seed,
+    0xffffffff,
+    ...Array.from({ length: 42 }, (_, i) => i),
+  ]) {
+    const next = nextPractice(first, seed)
+    expect(next.shape).not.toBe(shape)
+    expect(next.l).toBe(first.l)
+    expect(next.seed).not.toBe(first.seed)
+    expect(games[0].generate(next.seed, first.l).shape).toBe(next.shape)
+    seen.add(next.shape)
+  }
+  expect(seen).toEqual(new Set(shapes.filter((name) => name !== shape)))
 })

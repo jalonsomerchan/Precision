@@ -116,6 +116,8 @@ test('arrastre táctil sin desplazamiento y división perfecta', async ({
   await page.locator('.cats button').first().tap()
   await page.locator('.row').first().tap()
   await page.getByText('Empezar', { exact: true }).tap()
+  const active = page.locator('.session .status')
+  await expect(active).toBeVisible()
   const shape = page.locator('.board [data-shape]')
   const first = await shape.getAttribute('data-shape')
   const figure = await shape.boundingBox()
@@ -135,12 +137,28 @@ test('arrastre táctil sin desplazamiento y división perfecta', async ({
     type: 'touchEnd',
     touchPoints: [],
   })
+  await client.detach()
   await expect(page.locator('.meter')).toHaveText('100%')
   expect(await page.evaluate(() => window.scrollY)).toBe(before)
-  await page.getByText('Repetir', { exact: true }).tap()
+  const repeat = page.getByRole('button', { name: 'Repetir', exact: true })
+  await repeat.click()
+  await expect(repeat).toHaveCount(0)
+  await expect(active).toBeVisible()
   await expect(page.getByText('Empezar', { exact: true })).toHaveCount(0)
   await expect(shape).toBeVisible()
   await expect(shape).not.toHaveAttribute('data-shape', first!)
+  const second = await shape.getAttribute('data-shape')
+  // Finish another round and activate the repeat button by touch.
+  const box = (await page.locator('.board').boundingBox())!
+  await page.mouse.move(box.x + 5, box.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 5, box.y + box.height - 5)
+  await page.mouse.up()
+  await repeat.tap()
+  await expect(repeat).toHaveCount(0)
+  await expect(active).toBeVisible()
+  await expect(shape).toBeVisible()
+  await expect(shape).not.toHaveAttribute('data-shape', second!)
 })
 test('la repetición de cuenta atrás inicia un reloj nuevo', async ({
   page,
